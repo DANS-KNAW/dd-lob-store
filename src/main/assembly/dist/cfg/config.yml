@@ -104,7 +104,7 @@ transfer:
     # The minimal size of a package. There is no maximum size, but the service will only include as many files as needed to reach this minimum size or just exceed it.
     # This is to prevent the creation of many small packages, which is not allowed by the targeted tape system. On the other hand, we also do not want to package
     # up too many files (in case a large queue of downloaded files is available) into one big package.
-    minimalBucketSize: 1G
+    minimalBucketSize: 4G
     margin: 5M
     uploadDirectory: /data/lob-transfer/upload
     #command: tar -cf /data/lob-transfer/upload/${bucketname}.tar -C /data/lob-transfer/upload/${bucketname} .
