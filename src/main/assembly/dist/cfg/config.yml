@@ -210,6 +210,9 @@ erase:
       - '\A(?![\s\S]*\.dmftar/)'
     # How long to wait between checks of the status of a recall.
     checkInterval: 5m
+    # If a recall has not completed this long after it was requested, the job fails, so that it does not wait forever, e.g. if DMF has lost the
+    # request. A retry of the job requests the recall again.
+    maxRecallWait: 3 days
   # Temporarily suspend all erase jobs when this text is in the output of a failed command on the DMF host, to prevent hammer protection from
   # locking us out indefinitely.
   moratorium:

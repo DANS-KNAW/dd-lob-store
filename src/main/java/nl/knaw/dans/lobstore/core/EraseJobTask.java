@@ -163,6 +163,12 @@ public class EraseJobTask implements Runnable {
             store.update(jobId, j -> j.setRecallRequested(OffsetDateTime.now()));
         }
         if (!host.isRecalled(job.bucket(), job.indexOnly())) {
+            var maxWait = config.getRecall().getMaxRecallWait();
+            if (job.recallRequested() != null && OffsetDateTime.now().isAfter(job.recallRequested().plus(maxWait.toJavaDuration()))) {
+                throw new EraseFailedException(
+                    "The recall of the %s from tape, requested at %s, did not complete within %s; retry the job to request it again"
+                        .formatted(job.indexOnly() ? "index files" : "bucket", job.recallRequested(), maxWait));
+            }
             var interval = config.getRecall().getCheckInterval();
             store.postpone(jobId,
                 "Waiting for the recall of the %s from tape; checking again after %s".formatted(job.indexOnly() ? "index files" : "bucket",

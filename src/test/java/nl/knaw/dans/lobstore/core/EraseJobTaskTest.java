@@ -290,6 +290,32 @@ class EraseJobTaskTest {
     }
 
     @Test
+    void run_should_fail_if_the_recall_does_not_complete_in_time_and_request_it_again_after_a_retry() throws Exception {
+        var a = sha1("a");
+        createBucket(BUCKET, "a", "b");
+        addLocations(BUCKET, a, sha1("b"));
+        config.getRecall().setStatusCommand("find '${path}/${bucketname}.dmftar' -type f | sed 's/$/ (OFL)/'");
+        config.getRecall().setMaxRecallWait(Duration.hours(1));
+        var job = createJob(BUCKET, a);
+        task(job).run();
+        db.inTransaction(() -> {
+            job.setRecallRequested(OffsetDateTime.now().minusHours(2));
+            job.setNotBefore(null);
+        });
+
+        task(job).run();
+
+        var failed = eraseJobDao.findById(job.getId()).orElseThrow();
+        assertThat(failed.getStatus()).isEqualTo(EraseJobStatus.FAILED);
+        assertThat(failed.getMessage()).contains("did not complete within 1 hour");
+
+        // A retry starts from PENDING and requests the recall again
+        db.inTransaction(() -> job.setStatus(EraseJobStatus.PENDING));
+        task(job).run();
+        assertThat(recalls()).containsExactly("*", "*");
+    }
+
+    @Test
     void run_should_resume_the_swap_after_the_first_move() throws Exception {
         var a = sha1("a");
         var b = sha1("b");

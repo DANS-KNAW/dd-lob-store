@@ -54,4 +54,10 @@ public class EraseRecallConfig {
      */
     @NotNull
     private Duration checkInterval = Duration.minutes(5);
+
+    /**
+     * If a recall has not completed this long after it was requested, the job fails; a retry requests the recall again.
+     */
+    @NotNull
+    private Duration maxRecallWait = Duration.days(3);
 }

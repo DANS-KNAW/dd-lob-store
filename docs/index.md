@@ -182,7 +182,8 @@ these steps, each of which can be repeated, so that the job is resumed in its cu
     `DONE`.
 
 While a job waits for a recall or for disk space, or after an error that may be temporary (for instance a failed connection), it stays in its
-step with a message, and is resumed later. If something is found that is not resolved by trying again (a damaged bucket, a checksum that does not
+step with a message, and is resumed later. A recall that has not completed within `erase.recall.maxRecallWait` (3 days by default) makes the job
+fail; a retry requests the recall again. If something is found that is not resolved by trying again (a damaged bucket, a checksum that does not
 match, a bucket that does not hold the expected files), the job is set to `FAILED`. This can only happen up to and including `VERIFYING`, so
 before anything has changed. A failed job keeps its bucket: no other erase job can be started for the bucket until the failed job is retried with
 `POST /erasures/{id}/retry`, after the cause has been fixed, and is done.
