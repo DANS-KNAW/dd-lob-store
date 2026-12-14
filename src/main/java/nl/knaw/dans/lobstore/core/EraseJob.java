@@ -86,6 +86,30 @@ public class EraseJob {
     @Column(name = "message", length = 4000)
     private String message;
 
+    /**
+     * True while the job recalls only the index files of the bucket, because the database says that the bucket holds only files to erase.
+     */
+    @Column(name = "index_only")
+    private Boolean indexOnly;
+
+    /**
+     * When the recall of the bucket was last requested.
+     */
+    @Column(name = "recall_requested")
+    private OffsetDateTime recallRequested;
+
+    /**
+     * How often the downloaded copy of the bucket failed verification.
+     */
+    @Column(name = "download_attempts")
+    private Integer downloadAttempts;
+
+    /**
+     * The job is not resumed before this time, e.g. while waiting for a recall, or after an error that may be temporary.
+     */
+    @Column(name = "not_before")
+    private OffsetDateTime notBefore;
+
     @OneToMany(mappedBy = "job", cascade = CascadeType.ALL, orphanRemoval = true)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

@@ -56,6 +56,18 @@ public class EraseJobDao extends AbstractDAO<EraseJob> {
     }
 
     /**
+     * Returns the jobs that are not DONE or FAILED, oldest first.
+     */
+    public List<EraseJob> findRunnable() {
+        var cb = currentSession().getCriteriaBuilder();
+        var cq = cb.createQuery(EraseJob.class);
+        var root = cq.from(EraseJob.class);
+        cq.where(cb.not(root.get("status").in(EraseJobStatus.DONE, EraseJobStatus.FAILED)));
+        cq.orderBy(cb.asc(root.get("created")));
+        return currentSession().createQuery(cq).getResultList();
+    }
+
+    /**
      * Returns the jobs, newest first, optionally only those of a Data Station and/or with a status.
      */
     public List<EraseJob> find(String datastation, EraseJobStatus status) {

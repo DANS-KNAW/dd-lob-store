@@ -26,6 +26,13 @@ import nl.knaw.dans.lib.util.pollingtaskexec.ExecutorServiceTaskScheduler;
 import nl.knaw.dans.lib.util.pollingtaskexec.PollingTaskExecutor;
 import nl.knaw.dans.lobstore.config.DdLobStoreConfig;
 import nl.knaw.dans.lobstore.core.ActiveTaskRegistry;
+
+import java.util.UUID;
+
+import nl.knaw.dans.lobstore.core.UnitOfWorkRunner;
+import nl.knaw.dans.lobstore.core.EraseJobTaskSource;
+import nl.knaw.dans.lobstore.core.EraseJobTaskFactory;
+import nl.knaw.dans.lobstore.core.EraseJobStore;
 import nl.knaw.dans.lobstore.core.Bucket;
 import nl.knaw.dans.lobstore.core.CleanupTaskFactory;
 import nl.knaw.dans.lobstore.core.CleanupTaskSource;
@@ -187,6 +194,24 @@ public class DdLobStoreApplication extends Application<DdLobStoreConfig> {
         environment.lifecycle().manage(createUnitOfWorkAwareProxy(uowProxyFactory, uploadTaskExecutor));
         environment.lifecycle().manage(createUnitOfWorkAwareProxy(uowProxyFactory, verifyTaskExecutor));
         environment.lifecycle().manage(createUnitOfWorkAwareProxy(uowProxyFactory, cleanupTaskExecutor));
+
+        if (config.getErase().isEnabled()) {
+            var eraseConfig = config.getErase();
+            var eraseActiveTaskRegistry = new ActiveTaskRegistry();
+            var eraseJobStore = new EraseJobStore(eraseJobDao, locationDao, uowProxyFactory.create(UnitOfWorkRunner.class));
+            final PollingTaskExecutor<UUID> eraseJobExecutor = new PollingTaskExecutor<>(
+                "EraseJobExecutor",
+                environment.lifecycle().scheduledExecutorService("erase-job-executor", true).build(),
+                eraseConfig.getPollingInterval().toJavaDuration(),
+                new EraseJobTaskSource(eraseJobDao, eraseActiveTaskRegistry, moratoriumManager, eraseConfig.getMaxParallelJobs()),
+                new EraseJobTaskFactory(eraseJobStore, eraseConfig, config.getDatastations(), moratoriumManager, quotaManager,
+                    config.getTransfer().getPackageConfig().getMinimalBucketSize(), eraseActiveTaskRegistry),
+                new ExecutorServiceTaskScheduler(environment.lifecycle().executorService("erase-worker-%d")
+                    .minThreads(eraseConfig.getMaxParallelJobs())
+                    .maxThreads(eraseConfig.getMaxParallelJobs())
+                    .build()));
+            environment.lifecycle().manage(createUnitOfWorkAwareProxy(uowProxyFactory, eraseJobExecutor));
+        }
     }
 
     private <R> PollingTaskExecutor<R> createUnitOfWorkAwareProxy(UnitOfWorkAwareProxyFactory uowFactory, PollingTaskExecutor<R> executor) {

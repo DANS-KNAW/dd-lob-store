@@ -16,6 +16,7 @@
 
 package nl.knaw.dans.lobstore.config;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.dropwizard.client.JerseyClientConfiguration;
 import io.dropwizard.core.Configuration;
 import io.dropwizard.db.DataSourceFactory;
@@ -24,6 +25,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import javax.validation.Valid;
+import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.NotNull;
 import java.util.Map;
 
@@ -53,4 +55,10 @@ public class DdLobStoreConfig extends Configuration {
     @Valid
     @NotNull
     private EraseConfig erase = new EraseConfig();
+
+    @JsonIgnore
+    @AssertTrue(message = "diskSpace must have an entry 'erase' when erasing is enabled")
+    public boolean isDiskSpaceForEraseConfigured() {
+        return !erase.isEnabled() || (diskSpace != null && diskSpace.containsKey("erase"));
+    }
 }

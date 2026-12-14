@@ -64,6 +64,8 @@ httpClient:
 diskSpace:
   download: 1500GB
   upload: 1500GB
+  # Disk space for erase.workDirectory; required when erasing is enabled. An erase job claims about twice the size of its bucket.
+  #erase: 1000GB
 
 transfer:
   # Retrieves the file metadata from the targeted Data Station, verifies that the checksum given in the metadata matches the
@@ -172,9 +174,47 @@ transfer:
       keepAliveTime: 60 seconds
 
 # Erasing files from the LOB stores (POST /erasures): a bucket that holds an erased file is recalled from tape, repacked without the file under the same
-# name, and swapped with the old version on the Data Archive. Erasing is irreversible, so it is disabled by default.
+# name, and swapped with the old version on the Data Archive. A bucket that holds only erased files is deleted. Erasing is irreversible, so it is
+# disabled by default. When enabled, diskSpace must have an entry 'erase'.
 erase:
   enabled: false
+  pollingInterval: 10s
+  # Number of erase jobs (one per bucket) that run at the same time.
+  maxParallelJobs: 1
+  # Local directory in which the jobs download, unpack and repack buckets, each in a subdirectory named after the job.
+  workDirectory: /data/lob-transfer/erase
+  # The local dmftar, and the dmftar on the DMF host.
+  dmftarExecutable: /usr/local/bin/dmftar
+  remoteDmftarExecutable: dmftar
+  sshExecutable: /usr/bin/ssh
+  rsyncExecutable: /usr/bin/rsync
+  # Verify the downloaded copy of the old bucket before extracting it. Recommended, because the old bucket is deleted at the end.
+  verifyDownloadedCopy: true
+  # If this text is in the output of dmftar --verify, the dmftar is invalid.
+  invalidOn: 'checksum failure'
+  # Number of threads that compute the SHA-1 checksums of the extracted files of one job.
+  checksumThreads: 4
+  # How long to wait before retrying a step after an error that may be temporary, or before trying again to claim disk space.
+  retryDelay: 5m
+  # How to recall a bucket from tape. The commands are run on the DMF host over ssh. Placeholders: ${path} (path of the LOB store),
+  # ${bucketname} (name of the bucket, without .dmftar) and, in requestCommand only, ${pattern} (a find -name pattern for the files to recall:
+  # * for the whole bucket, *.idx for its index files only). requestCommand must return without waiting for the recall to complete. statusCommand
+  # must exit with 0; the files are considered recalled when none of the Java regexes in notRecalledOn matches its output (when only the index
+  # files are recalled, only the lines with .idx are considered). The defaults match a file that is not on disk (any state other than REG, DUL or
+  # MIG), and output that does not list any file of the dmftar. (The defaults assume the SURF Data Archive's daget and dafind commands.)
+  recall:
+    requestCommand: "find '${path}/${bucketname}.dmftar' -type f -name '${pattern}' -print0 | xargs -0 -r daget"
+    statusCommand: "test -d '${path}/${bucketname}.dmftar' && dafind '${path}/${bucketname}.dmftar' -type f -print-state"
+    notRecalledOn:
+      - '(?m)\.dmftar/(?!.*\((?:REG|DUL|MIG)\)\s*$)'
+      - '\A(?![\s\S]*\.dmftar/)'
+    # How long to wait between checks of the status of a recall.
+    checkInterval: 5m
+  # Temporarily suspend all erase jobs when this text is in the output of a failed command on the DMF host, to prevent hammer protection from
+  # locking us out indefinitely.
+  moratorium:
+    triggerOn: "Connection refused"
+    duration: 15m
 
 #
 # See https://www.dropwizard.io/en/latest/manual/configuration.html#logging

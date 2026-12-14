@@ -63,6 +63,7 @@ httpClient:
 diskSpace:
   download: 1500GB
   upload: 1500GB
+  erase: 1000GB
 
 transfer:
   # Retrieves the file metadata from the targeted Data Station, verifies that the checksum given in the metadata matches the
@@ -165,6 +166,7 @@ transfer:
 # Enabled for local testing of erasing files
 erase:
   enabled: true
+  workDirectory: data/erase
 
 #
 # See https://www.dropwizard.io/en/latest/manual/configuration.html#logging

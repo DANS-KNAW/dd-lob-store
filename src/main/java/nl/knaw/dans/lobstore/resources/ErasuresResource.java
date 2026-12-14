@@ -104,6 +104,7 @@ public class ErasuresResource implements ErasuresApi {
             job.getMessage());
         job.setStatus(EraseJobStatus.PENDING);
         job.setMessage(null);
+        job.setNotBefore(null);
         return Response.ok(conversions.convert(eraseJobDao.save(job))).build();
     }
 

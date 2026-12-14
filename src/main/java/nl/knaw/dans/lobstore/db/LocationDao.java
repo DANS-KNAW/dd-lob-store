@@ -57,6 +57,10 @@ public class LocationDao extends AbstractDAO<Location> {
         return currentSession().createQuery(cq).getResultList();
     }
 
+    public void delete(Location location) {
+        currentSession().delete(location);
+    }
+
     public long countByBucketName(String bucketName) {
         CriteriaBuilder cb = currentSession().getCriteriaBuilder();
         CriteriaQuery<Long> cq = cb.createQuery(Long.class);

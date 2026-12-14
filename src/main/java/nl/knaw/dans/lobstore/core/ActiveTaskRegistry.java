@@ -21,7 +21,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A registry of active transfer IDs that are currently being processed. This is used to prevent multiple concurrent tasks from being created for the same transfer request.
+ * A registry of active transfer IDs that are currently being processed. This is used to prevent multiple concurrent tasks from being created for the
+ * same transfer request.
  */
 public class ActiveTaskRegistry {
     private final Set<UUID> activeIds = Collections.newSetFromMap(new ConcurrentHashMap<>());
@@ -47,5 +48,9 @@ public class ActiveTaskRegistry {
 
     public boolean contains(UUID id) {
         return activeIds.contains(id);
+    }
+
+    public int size() {
+        return activeIds.size();
     }
 }
