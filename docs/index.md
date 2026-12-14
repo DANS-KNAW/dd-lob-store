@@ -188,6 +188,28 @@ match, a bucket that does not hold the expected files), the job is set to `FAILE
 before anything has changed. A failed job keeps its bucket: no other erase job can be started for the bucket until the failed job is retried with
 `POST /erasures/{id}/retry`, after the cause has been fixed, and is done.
 
+### Following the jobs
+
+`GET /erasures` lists the jobs, optionally only those of a Data Station or with one or more statuses, and `GET /erasures/{id}` shows a job with
+its files and its message, for instance the time at which it last checked a recall ([dd-lob-store-cli]{:target=_blank} offers these as
+`list-erasures` and `get-erasure`). Each time a job carries out a step, the service logs a line `Erase job <id>: <step> (bucket <bucket>)`, and at
+the end `Erase job <id>: done; bucket <bucket> was rewritten` (or `deleted`).
+
+To check that the jobs are picked up again after a restart of the service:
+
+1. Before the restart, note the unfinished jobs: all jobs with a status other than `DONE` or `FAILED`.
+2. After the restart, each of them logs `Erase job <id>: <step> (bucket <bucket>)` again, in the step it was in, within `erase.pollingInterval`
+   (10 seconds by default), or later if it was waiting (for a recall, see `erase.recall.checkInterval`; for disk space; or after an error, see
+   `erase.retryDelay`). A job that is waiting for a recall does not request it again, but goes on checking whether the recall has completed.
+3. A step that was interrupted by the restart (for instance `EXTRACTING`) may first log `error in step <step>; retrying after <delay>`. That is
+   expected: the step is repeated from the start.
+
+If no job logs anything, check that `erase.enabled` is `true` (otherwise the jobs are not run at all) and whether the log reports a moratorium
+(`Service-wide moratorium set until ...`), during which all jobs wait. A job that has failed after the restart shows the cause in its message; it
+can be retried with `POST /erasures/{id}/retry` after the cause has been fixed.
+
+[dd-lob-store-cli]: {{ dd_lob_store_cli }}
+
 ### After erasing
 
 A transfer request for an erased file is refused with item status `410 Gone`, unless the request sets `force`, and `GET /locations` returns
