@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import javax.validation.Validation;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public class DdLobStoreConfigTest {
@@ -44,6 +45,7 @@ public class DdLobStoreConfigTest {
         var defaultConfigFile = Path.of("src/main/assembly/dist/cfg/config.yml").toFile();
         DdLobStoreConfig configuration = parseConfigurationFile(defaultConfigFile.getAbsolutePath());
         assertNotNull(configuration);
+        assertFalse(configuration.getErase().isEnabled());
     }
 
     @Test

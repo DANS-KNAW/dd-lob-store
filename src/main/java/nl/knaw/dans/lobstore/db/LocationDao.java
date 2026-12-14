@@ -22,6 +22,7 @@ import org.hibernate.SessionFactory;
 import javax.persistence.criteria.CriteriaBuilder;
 import javax.persistence.criteria.CriteriaQuery;
 import javax.persistence.criteria.Root;
+import java.util.List;
 import java.util.Optional;
 
 public class LocationDao extends AbstractDAO<Location> {
@@ -43,6 +44,17 @@ public class LocationDao extends AbstractDAO<Location> {
             cb.equal(root.get("sha1Sum"), sha1Sum)
         );
         return currentSession().createQuery(cq).setMaxResults(1).uniqueResultOptional();
+    }
+
+    public List<Location> findByBucketName(String datastation, String bucketName) {
+        CriteriaBuilder cb = currentSession().getCriteriaBuilder();
+        CriteriaQuery<Location> cq = cb.createQuery(Location.class);
+        Root<Location> root = cq.from(Location.class);
+        cq.where(
+            cb.equal(root.get("datastation"), datastation),
+            cb.equal(root.get("bucketName"), bucketName)
+        );
+        return currentSession().createQuery(cq).getResultList();
     }
 
     public long countByBucketName(String bucketName) {

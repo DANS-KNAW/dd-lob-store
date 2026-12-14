@@ -171,6 +171,11 @@ transfer:
       maxThreads: 1
       keepAliveTime: 60 seconds
 
+# Erasing files from the LOB stores (POST /erasures): a bucket that holds an erased file is recalled from tape, repacked without the file under the same
+# name, and swapped with the old version on the Data Archive. Erasing is irreversible, so it is disabled by default.
+erase:
+  enabled: false
+
 #
 # See https://www.dropwizard.io/en/latest/manual/configuration.html#logging
 #

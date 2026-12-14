@@ -49,4 +49,8 @@ public class DdLobStoreConfig extends Configuration {
 
     @NotNull
     private Map<String, DataSize> diskSpace;
+
+    @Valid
+    @NotNull
+    private EraseConfig erase = new EraseConfig();
 }

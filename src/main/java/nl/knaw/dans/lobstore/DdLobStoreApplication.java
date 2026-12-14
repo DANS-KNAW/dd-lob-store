@@ -31,6 +31,7 @@ import nl.knaw.dans.lobstore.core.CleanupTaskFactory;
 import nl.knaw.dans.lobstore.core.CleanupTaskSource;
 import nl.knaw.dans.lobstore.core.DownloadTaskFactory;
 import nl.knaw.dans.lobstore.core.DownloadTaskSource;
+import nl.knaw.dans.lobstore.core.ErasePlanner;
 import nl.knaw.dans.lobstore.core.InspectTaskFactory;
 import nl.knaw.dans.lobstore.core.InspectTaskSource;
 import nl.knaw.dans.lobstore.core.MoratoriumManager;
@@ -44,10 +45,12 @@ import nl.knaw.dans.lobstore.core.VerifyTaskFactory;
 import nl.knaw.dans.lobstore.core.VerifyTaskSource;
 import nl.knaw.dans.lobstore.db.BucketDao;
 import nl.knaw.dans.lobstore.db.ClaimDao;
+import nl.knaw.dans.lobstore.db.EraseJobDao;
 import nl.knaw.dans.lobstore.db.LocationDao;
 import nl.knaw.dans.lobstore.db.TransferRequestDao;
 import nl.knaw.dans.lobstore.resources.DatastationsResource;
 import nl.knaw.dans.lobstore.resources.DefaultResource;
+import nl.knaw.dans.lobstore.resources.ErasuresResource;
 import nl.knaw.dans.lobstore.resources.LocationsResource;
 import nl.knaw.dans.lobstore.resources.TransfersResource;
 
@@ -79,6 +82,7 @@ public class DdLobStoreApplication extends Application<DdLobStoreConfig> {
         final ClaimDao claimDao = new ClaimDao(hibernateBundle.getSessionFactory());
         final BucketDao bucketDao = new BucketDao(hibernateBundle.getSessionFactory());
         final LocationDao locationDao = new LocationDao(hibernateBundle.getSessionFactory());
+        final EraseJobDao eraseJobDao = new EraseJobDao(hibernateBundle.getSessionFactory());
 
         var uowProxyFactory = new UnitOfWorkAwareProxyFactory(hibernateBundle);
         final QuotaManager quotaManager = new QuotaManager(claimDao,
@@ -92,8 +96,10 @@ public class DdLobStoreApplication extends Application<DdLobStoreConfig> {
         final ActiveTaskRegistry cleanupActiveTaskRegistry = new ActiveTaskRegistry();
         final MoratoriumManager moratoriumManager = new MoratoriumManager();
 
-        environment.jersey().register(new TransfersResource(transferRequestDao, locationDao));
-        environment.jersey().register(new LocationsResource(locationDao));
+        environment.jersey().register(new TransfersResource(transferRequestDao, locationDao, eraseJobDao));
+        environment.jersey().register(new LocationsResource(locationDao, eraseJobDao));
+        environment.jersey().register(new ErasuresResource(new ErasePlanner(locationDao, transferRequestDao, eraseJobDao), eraseJobDao,
+            config.getDatastations().keySet(), config.getErase().isEnabled()));
         environment.jersey().register(new DatastationsResource(transferRequestDao, bucketDao, quotaManager,
             config.getTransfer().getPackageConfig().getMinimalBucketSize().toBytes(),
             config.getTransfer().getPackageConfig().getMargin().toBytes()));
@@ -122,9 +128,11 @@ public class DdLobStoreApplication extends Application<DdLobStoreConfig> {
             "DownloadTaskExecutor",
             environment.lifecycle().scheduledExecutorService("download-task-executor", true).build(),
             config.getTransfer().getDownload().getPollingInterval().toJavaDuration(),
-            new DownloadTaskSource(transferRequestDao, quotaManager, downloadActiveTaskRegistry, config.getTransfer().getDownload().getMargin().toBytes(),
+            new DownloadTaskSource(transferRequestDao, quotaManager, downloadActiveTaskRegistry,
+                config.getTransfer().getDownload().getMargin().toBytes(),
                 config.getTransfer().getDownload().getTaskQueue().getMaxThreads()),
-            new DownloadTaskFactory(transferRequestDao, dataverseClients, config.getTransfer().getDownload(), quotaManager, downloadActiveTaskRegistry, uowProxyFactory, chunkDownloadExecutor),
+            new DownloadTaskFactory(transferRequestDao, dataverseClients, config.getTransfer().getDownload(), quotaManager,
+                downloadActiveTaskRegistry, uowProxyFactory, chunkDownloadExecutor),
             new ExecutorServiceTaskScheduler(config.getTransfer().getDownload().getTaskQueue().build(environment)));
 
         final PollingTaskExecutor<Bucket> packagingTaskExecutor = new PollingTaskExecutor<>(
@@ -156,7 +164,8 @@ public class DdLobStoreApplication extends Application<DdLobStoreConfig> {
             new VerifyTaskSource(bucketDao, verifyActiveTaskRegistry, moratoriumManager),
             new VerifyTaskFactory(bucketDao, locationDao, config.getTransfer().getVerify().getCommand(),
                 config.getTransfer().getVerify().getInvalidOn(),
-                config.getDatastations(), config.getTransfer().getPackageConfig().getUploadDirectory(), quotaManager, verifyActiveTaskRegistry, moratoriumManager,
+                config.getDatastations(), config.getTransfer().getPackageConfig().getUploadDirectory(), quotaManager, verifyActiveTaskRegistry,
+                moratoriumManager,
                 config.getTransfer().getVerify().getMoratorium().getTriggerOn(),
                 config.getTransfer().getVerify().getMoratorium().getDuration().toJavaDuration(), uowProxyFactory),
             new ExecutorServiceTaskScheduler(config.getTransfer().getVerify().getTaskQueue().build(environment)));
