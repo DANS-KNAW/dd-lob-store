@@ -183,7 +183,7 @@ class ErasePlannerTest {
         });
         assertThat(jobs.get(0).getItems()).extracting(EraseItem::getSha1Sum).containsExactly("a", "b");
         assertThat(jobs.get(1).getItems()).extracting(EraseItem::getSha1Sum).containsExactly("c");
-        assertThat(db.inTransaction(() -> eraseJobDao.find(DS, null))).hasSize(2);
+        assertThat(db.inTransaction(() -> eraseJobDao.find(DS, List.of()))).hasSize(2);
     }
 
     @Test

@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -73,7 +74,7 @@ class EraseJobDaoTest {
 
         // Checked with queries rather than by loading the job and its items: in H2 the UUID key is a fixed-length binary column, padded with zeros,
         // so that a lookup by id or a join on it fails once the session cache is cleared. (PostgreSQL has a native uuid type.)
-        assertThat(dao.find("ds1", null)).extracting(EraseJob::getBucket).containsExactly("bucket1");
+        assertThat(dao.find("ds1", List.of())).extracting(EraseJob::getBucket).containsExactly("bucket1");
         assertThat(dao.findItems("ds1", "a")).hasSize(1);
         assertThat(dao.findItems("ds1", "b")).hasSize(1);
     }
@@ -108,7 +109,7 @@ class EraseJobDaoTest {
             dao.save(job("ds1", "bucket1", EraseJobStatus.PENDING, OffsetDateTime.now(), "c"));
         });
 
-        assertThat(dao.find("ds1", null)).hasSize(3);
+        assertThat(dao.find("ds1", List.of())).hasSize(3);
     }
 
     @Test
@@ -120,10 +121,13 @@ class EraseJobDaoTest {
             dao.save(job("ds2", "bucket3", EraseJobStatus.PENDING, now, "c"));
         });
 
-        assertThat(dao.find(null, null)).extracting(EraseJob::getBucket).containsExactly("bucket3", "bucket2", "bucket1");
-        assertThat(dao.find("ds1", null)).extracting(EraseJob::getBucket).containsExactly("bucket2", "bucket1");
-        assertThat(dao.find(null, EraseJobStatus.PENDING)).extracting(EraseJob::getBucket).containsExactly("bucket3", "bucket2");
-        assertThat(dao.find("ds1", EraseJobStatus.DONE)).extracting(EraseJob::getBucket).containsExactly("bucket1");
+        assertThat(dao.find(null, List.of())).extracting(EraseJob::getBucket).containsExactly("bucket3", "bucket2", "bucket1");
+        assertThat(dao.find("ds1", List.of())).extracting(EraseJob::getBucket).containsExactly("bucket2", "bucket1");
+        assertThat(dao.find(null, List.of(EraseJobStatus.PENDING))).extracting(EraseJob::getBucket).containsExactly("bucket3", "bucket2");
+        assertThat(dao.find("ds1", List.of(EraseJobStatus.DONE))).extracting(EraseJob::getBucket).containsExactly("bucket1");
+        assertThat(dao.find(null, List.of(EraseJobStatus.DONE, EraseJobStatus.PENDING))).extracting(EraseJob::getBucket)
+            .containsExactly("bucket3", "bucket2", "bucket1");
+        assertThat(dao.find("ds2", List.of(EraseJobStatus.DONE, EraseJobStatus.PENDING))).extracting(EraseJob::getBucket).containsExactly("bucket3");
     }
 
     @Test

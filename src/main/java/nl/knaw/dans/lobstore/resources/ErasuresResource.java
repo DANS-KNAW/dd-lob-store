@@ -78,8 +78,9 @@ public class ErasuresResource implements ErasuresApi {
 
     @Override
     @UnitOfWork
-    public Response getErasures(String datastation, EraseJobStatusDto status) {
-        var jobs = eraseJobDao.find(datastation, status == null ? null : EraseJobStatus.valueOf(status.name()));
+    public Response getErasures(String datastation, List<EraseJobStatusDto> status) {
+        var statuses = status == null ? List.<EraseJobStatus> of() : status.stream().map(s -> EraseJobStatus.valueOf(s.name())).toList();
+        var jobs = eraseJobDao.find(datastation, statuses);
         return Response.ok(jobs.stream().map(conversions::convertWithoutItems).toList()).build();
     }
 

@@ -23,6 +23,7 @@ import org.hibernate.SessionFactory;
 
 import javax.persistence.criteria.Predicate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -68,9 +69,10 @@ public class EraseJobDao extends AbstractDAO<EraseJob> {
     }
 
     /**
-     * Returns the jobs, newest first, optionally only those of a Data Station and/or with a status.
+     * Returns the jobs, newest first, optionally only those of a Data Station and/or with one of the given statuses (all statuses if the list is
+     * empty).
      */
-    public List<EraseJob> find(String datastation, EraseJobStatus status) {
+    public List<EraseJob> find(String datastation, Collection<EraseJobStatus> statuses) {
         var cb = currentSession().getCriteriaBuilder();
         var cq = cb.createQuery(EraseJob.class);
         var root = cq.from(EraseJob.class);
@@ -78,8 +80,8 @@ public class EraseJobDao extends AbstractDAO<EraseJob> {
         if (datastation != null) {
             predicates.add(cb.equal(root.get("datastation"), datastation));
         }
-        if (status != null) {
-            predicates.add(cb.equal(root.get("status"), status));
+        if (!statuses.isEmpty()) {
+            predicates.add(root.get("status").in(statuses));
         }
         cq.where(predicates.toArray(new Predicate[0]));
         cq.orderBy(cb.desc(root.get("created")));

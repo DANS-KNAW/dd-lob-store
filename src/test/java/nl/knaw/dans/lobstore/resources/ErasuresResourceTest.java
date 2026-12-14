@@ -212,7 +212,7 @@ class ErasuresResourceTest {
 
     @Test
     void getErasures_should_return_the_jobs_without_items() {
-        when(eraseJobDao.find("ds1", EraseJobStatus.FAILED)).thenReturn(List.of(job("bucket1", EraseJobStatus.FAILED, SHA1_A)));
+        when(eraseJobDao.find("ds1", List.of(EraseJobStatus.FAILED))).thenReturn(List.of(job("bucket1", EraseJobStatus.FAILED, SHA1_A)));
 
         var response = EXT.target("/erasures").queryParam("datastation", "ds1").queryParam("status", "FAILED").request().get();
 
@@ -222,6 +222,23 @@ class ErasuresResourceTest {
         });
         assertThat(jobs).hasSize(1);
         assertThat(jobs.get(0).getItems()).isNullOrEmpty();
+    }
+
+    @Test
+    void getErasures_should_pass_all_given_statuses_and_none_if_absent() {
+        when(eraseJobDao.find(null, List.of(EraseJobStatus.RECALLING, EraseJobStatus.FAILED))).thenReturn(
+            List.of(job("bucket1", EraseJobStatus.FAILED, SHA1_A)));
+        when(eraseJobDao.find(null, List.of())).thenReturn(List.of());
+
+        var some = EXT.target("/erasures").queryParam("status", "RECALLING", "FAILED").request().get();
+        var all = EXT.target("/erasures").request().get();
+
+        assertThat(some.readEntity(new GenericType<List<EraseJobDto>>() {
+
+        })).hasSize(1);
+        assertThat(all.readEntity(new GenericType<List<EraseJobDto>>() {
+
+        })).isEmpty();
     }
 
     @Test
