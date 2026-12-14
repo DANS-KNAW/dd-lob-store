@@ -16,6 +16,7 @@
 
 package nl.knaw.dans.lobstore;
 
+import com.fasterxml.jackson.databind.SerializationFeature;
 import io.dropwizard.core.Application;
 import io.dropwizard.core.setup.Bootstrap;
 import io.dropwizard.core.setup.Environment;
@@ -85,6 +86,8 @@ public class DdLobStoreApplication extends Application<DdLobStoreConfig> {
 
     @Override
     public void run(final DdLobStoreConfig config, final Environment environment) {
+        // Dates as ISO 8601 strings (date-time in the API specification), not as numbers
+        environment.getObjectMapper().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         final TransferRequestDao transferRequestDao = new TransferRequestDao(hibernateBundle.getSessionFactory());
         final ClaimDao claimDao = new ClaimDao(hibernateBundle.getSessionFactory());
         final BucketDao bucketDao = new BucketDao(hibernateBundle.getSessionFactory());
