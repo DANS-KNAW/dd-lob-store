@@ -29,8 +29,6 @@ import org.apache.commons.io.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -103,23 +101,9 @@ public class PackagingTask implements Runnable {
             long currentTotalSize = bucket.getTransferRequests().stream().mapToLong(TransferRequest::getFileSize).sum();
             if (currentTotalSize < minimalBucketSize.toBytes()) {
                 long paddingSize = minimalBucketSize.toBytes() - currentTotalSize;
-                Path paddingFile = bucketFolder.resolve(".padding.bin");
+                Path paddingFile = bucketFolder.resolve(Padding.FILE_NAME);
                 log.info("Total size is less than minimal bucket size. Adding padding file of size {}", paddingSize);
-
-                String header = "This file exists only to pad the archive to at least " + minimalBucketSize + "\n";
-                byte[] headerBytes = header.getBytes(StandardCharsets.UTF_8);
-
-                try (OutputStream os = Files.newOutputStream(paddingFile)) {
-                    os.write(headerBytes);
-                    // Write NUL bytes in chunks
-                    byte[] zeros = new byte[8192];
-                    long remaining = paddingSize;
-                    while (remaining > 0) {
-                        int toWrite = (int) Math.min(zeros.length, remaining);
-                        os.write(zeros, 0, toWrite);
-                        remaining -= toWrite;
-                    }
-                }
+                Padding.write(paddingFile, paddingSize, minimalBucketSize);
             }
 
             // Replace ${bucketname} and handle partial output deletion

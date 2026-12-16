@@ -16,12 +16,14 @@
 package nl.knaw.dans.lobstore.resources;
 
 import io.dropwizard.hibernate.UnitOfWork;
+import lombok.extern.slf4j.Slf4j;
 import nl.knaw.dans.lobstore.Conversions;
 import nl.knaw.dans.lobstore.api.TransferRequestDto;
 import nl.knaw.dans.lobstore.api.TransferResponseItemDto;
 import nl.knaw.dans.lobstore.api.TransferStatusDto;
 import nl.knaw.dans.lobstore.core.TransferRequest;
 import nl.knaw.dans.lobstore.core.TransferRequestStatus;
+import nl.knaw.dans.lobstore.db.EraseJobDao;
 import nl.knaw.dans.lobstore.db.LocationDao;
 import nl.knaw.dans.lobstore.db.TransferRequestDao;
 import org.mapstruct.factory.Mappers;
@@ -36,14 +38,17 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Slf4j
 public class TransfersResource implements TransfersApi {
     private final Conversions conversions = Mappers.getMapper(Conversions.class);
     private final TransferRequestDao transferRequestDao;
     private final LocationDao locationDao;
+    private final EraseJobDao eraseJobDao;
 
-    public TransfersResource(TransferRequestDao transferRequestDao, LocationDao locationDao) {
+    public TransfersResource(TransferRequestDao transferRequestDao, LocationDao locationDao, EraseJobDao eraseJobDao) {
         this.transferRequestDao = transferRequestDao;
         this.locationDao = locationDao;
+        this.eraseJobDao = eraseJobDao;
     }
 
     @Override
@@ -95,6 +100,20 @@ public class TransfersResource implements TransfersApi {
                 .sha1Sum(sha1)
                 .status(Response.Status.SEE_OTHER.getStatusCode())
                 .location(String.format("/locations/%s/%s", datastation, sha1));
+        }
+
+        var erasure = eraseJobDao.findLatestErasure(datastation, sha1);
+        if (erasure.isPresent()) {
+            if (!Boolean.TRUE.equals(transferRequestDto.getForce())) {
+                return new TransferResponseItemDto()
+                    .dataverseFileId(fileId)
+                    .sha1Sum(sha1)
+                    .status(Response.Status.GONE.getStatusCode())
+                    .message(String.format("The file was erased from the LOB store on %s (erase job %s); set force to store it again",
+                        erasure.get().getErased(), erasure.get().getJob().getId()));
+            }
+            log.warn("Storing file {} of datastation {} (Dataverse file {}) again, although it was erased on {} (erase job {}), because force is set",
+                sha1, datastation, fileId, erasure.get().getErased(), erasure.get().getJob().getId());
         }
 
         TransferRequest newRequest = TransferRequest.builder()

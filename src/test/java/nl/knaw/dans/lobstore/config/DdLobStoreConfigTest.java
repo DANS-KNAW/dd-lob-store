@@ -17,13 +17,17 @@ package nl.knaw.dans.lobstore.config;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import io.dropwizard.configuration.ConfigurationFactory;
+import io.dropwizard.configuration.ConfigurationValidationException;
 import io.dropwizard.configuration.YamlConfigurationFactory;
 import io.dropwizard.jackson.Jackson;
 import org.junit.jupiter.api.Test;
 
 import javax.validation.Validation;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public class DdLobStoreConfigTest {
@@ -44,6 +48,7 @@ public class DdLobStoreConfigTest {
         var defaultConfigFile = Path.of("src/main/assembly/dist/cfg/config.yml").toFile();
         DdLobStoreConfig configuration = parseConfigurationFile(defaultConfigFile.getAbsolutePath());
         assertNotNull(configuration);
+        assertFalse(configuration.getErase().isEnabled());
     }
 
     @Test
@@ -51,5 +56,18 @@ public class DdLobStoreConfigTest {
         var devConfigFile = Path.of("src/test/resources/debug-etc/config.yml").toFile();
         DdLobStoreConfig configuration = parseConfigurationFile(devConfigFile.getAbsolutePath());
         assertNotNull(configuration);
+    }
+
+    @Test
+    public void erase_enabled_without_disk_space_for_erase_should_be_refused() throws Exception {
+        var dir = Path.of("target/test/DdLobStoreConfigTest");
+        Files.createDirectories(dir);
+        var configFile = dir.resolve("config.yml");
+        var debugConfig = Files.readString(Path.of("src/test/resources/debug-etc/config.yml"));
+        Files.writeString(configFile, debugConfig.replace("  erase: 1000GB\n", ""));
+
+        assertThatThrownBy(() -> parseConfigurationFile(configFile.toString()))
+            .isInstanceOf(ConfigurationValidationException.class)
+            .hasMessageContaining("diskSpace must have an entry 'erase' when erasing is enabled");
     }
 }

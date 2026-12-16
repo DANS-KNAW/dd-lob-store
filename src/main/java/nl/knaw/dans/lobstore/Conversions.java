@@ -15,17 +15,42 @@
  */
 package nl.knaw.dans.lobstore;
 
+import nl.knaw.dans.lobstore.api.EraseItemDto;
+import nl.knaw.dans.lobstore.api.EraseJobDto;
+import nl.knaw.dans.lobstore.api.EraseOutcomeDto;
+import nl.knaw.dans.lobstore.api.ErasePlanItemDto;
 import nl.knaw.dans.lobstore.api.TransferStatusDto;
 import nl.knaw.dans.lobstore.api.TransferStatusInfoDto;
+import nl.knaw.dans.lobstore.core.EraseItem;
+import nl.knaw.dans.lobstore.core.EraseJob;
+import nl.knaw.dans.lobstore.core.ErasePlanner.BucketPlan;
 import nl.knaw.dans.lobstore.core.TransferRequest;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 
 @Mapper
 public interface Conversions {
 
     @Mapping(target = "status", expression = "java(mapStatus(transferRequest))")
     TransferStatusInfoDto convert(TransferRequest transferRequest);
+
+    @Named("withItems")
+    @Mapping(target = "removeItemsItem", ignore = true)
+    EraseJobDto convert(EraseJob eraseJob);
+
+    @Named("withoutItems")
+    @Mapping(target = "items", ignore = true)
+    @Mapping(target = "removeItemsItem", ignore = true)
+    EraseJobDto convertWithoutItems(EraseJob eraseJob);
+
+    @Mapping(target = "jobId", source = "job.id")
+    EraseItemDto convert(EraseItem eraseItem);
+
+    @Mapping(target = "removeEraseItem", ignore = true)
+    @Mapping(target = "removeKeepItem", ignore = true)
+    @Mapping(target = "outcome", expression = "java(EraseOutcomeDto.valueOf(bucketPlan.expectedOutcome().name()))")
+    ErasePlanItemDto convert(BucketPlan bucketPlan);
 
     default TransferStatusDto mapStatus(TransferRequest tr) {
         if (tr.getBucket() != null) {

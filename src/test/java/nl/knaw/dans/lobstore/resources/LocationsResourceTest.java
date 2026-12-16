@@ -17,15 +17,21 @@ package nl.knaw.dans.lobstore.resources;
 
 import io.dropwizard.testing.junit5.DropwizardExtensionsSupport;
 import io.dropwizard.testing.junit5.ResourceExtension;
+import nl.knaw.dans.lobstore.api.EraseItemDto;
 import nl.knaw.dans.lobstore.api.LocationResponseDto;
+import nl.knaw.dans.lobstore.core.EraseItem;
+import nl.knaw.dans.lobstore.core.EraseJob;
 import nl.knaw.dans.lobstore.core.Location;
+import nl.knaw.dans.lobstore.db.EraseJobDao;
 import nl.knaw.dans.lobstore.db.LocationDao;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.ws.rs.core.Response;
+import java.time.OffsetDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -36,13 +42,14 @@ import static org.mockito.Mockito.when;
 class LocationsResourceTest {
 
     private static final LocationDao dao = mock(LocationDao.class);
+    private static final EraseJobDao eraseJobDao = mock(EraseJobDao.class);
     private static final ResourceExtension EXT = ResourceExtension.builder()
-        .addResource(new LocationsResource(dao))
+        .addResource(new LocationsResource(dao, eraseJobDao))
         .build();
 
     @AfterEach
     void tearDown() {
-        reset(dao);
+        reset(dao, eraseJobDao);
     }
 
     @Test
@@ -75,5 +82,22 @@ class LocationsResourceTest {
         Response response = EXT.target("/locations/" + store + "/" + hash).request().get();
 
         assertThat(response.getStatus()).isEqualTo(404);
+    }
+
+    @Test
+    void getLocationByHash_should_return_410_with_the_erasure_if_the_file_was_erased() {
+        var job = EraseJob.builder().id(UUID.randomUUID()).build();
+        var erased = OffsetDateTime.parse("2026-12-14T10:00:00Z");
+        var item = EraseItem.builder().job(job).datastation("station1").sha1Sum("sha1").erased(erased).build();
+        when(dao.findByDatastationAndSha1Sum("station1", "sha1")).thenReturn(Optional.empty());
+        when(eraseJobDao.findLatestErasure("station1", "sha1")).thenReturn(Optional.of(item));
+
+        Response response = EXT.target("/locations/station1/sha1").request().get();
+
+        assertThat(response.getStatus()).isEqualTo(410);
+        var result = response.readEntity(EraseItemDto.class);
+        assertThat(result.getJobId()).isEqualTo(job.getId());
+        assertThat(result.getSha1Sum()).isEqualTo("sha1");
+        assertThat(result.getErased()).isEqualTo(erased);
     }
 }
