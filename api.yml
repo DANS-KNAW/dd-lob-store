@@ -1,0 +1,634 @@
+#
+# Copyright (C) 2026 DANS - Data Archiving and Networked Services (info@dans.knaw.nl)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+openapi: 3.0.1
+
+servers:
+  - url: http://localhost:20385/
+
+info:
+  description: Service for storing large objects in the Data Vault
+  version: 1.4.0
+  title: dd-lob-store-api
+  contact:
+    email: info@dans.knaw.nl
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+
+paths:
+  /:
+    get:
+      operationId: rootGet
+      summary: Returns a description of the service.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppInfo'
+
+  /transfers:
+    post:
+      operationId: addTransfers
+      summary: Add one or more new transfers to the queue
+      description: >-
+        Each item is handled separately; its result is in the item with the same index in the response. The status of an item is 201 if the transfer
+        was created, 303 if the file is already in the LOB store, 409 if a transfer for the same SHA-1 or Dataverse file is in progress, and 410 if the
+        file was erased from the LOB store (see /erasures), unless the item has force set to true.
+      requestBody:
+        description: A list of transfer request details
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '207':
+          description: Multi-Status. Results for each transfer request in the same order as the input.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransferResponseItem'
+        '400':
+          description: Invalid request body
+
+  /transfers/{id}:
+    get:
+      operationId: getTransferStatus
+      summary: Retrieve the status of a transfer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The ID of the transfer
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferStatusInfo'
+        '404':
+          description: Transfer not found
+
+  /transfers/hash/{hash}:
+    get:
+      operationId: getTransfersByHash
+      summary: Retrieve a list of transfer requests by hash
+      parameters:
+        - name: hash
+          in: path
+          required: true
+          description: The SHA-1 hash of the file
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          description: Filter by status
+          schema:
+            $ref: '#/components/schemas/TransferStatus'
+        - name: datastation
+          in: query
+          required: false
+          description: Filter by datastation
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransferStatusInfo'
+
+  /locations/{store}/{hash}:
+    get:
+      operationId: getLocationByHash
+      summary: Retrieve the location of a file by its SHA-1 hash
+      description: This only works for files that have been completely processed.
+      parameters:
+        - name: store
+          in: path
+          required: true
+          description: The name of the datastation whose LOB store to query
+          schema:
+            type: string
+        - name: hash
+          in: path
+          required: true
+          description: The SHA-1 hash of the file
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationResponse'
+        '404':
+          description: Location not found for the given hash
+        '410':
+          description: The file with the given hash was erased from the LOB store and has not been stored again since.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EraseItem'
+
+  /datastations/{datastation}/flush-transfers:
+    post:
+      operationId: flushTransfers
+      summary: Flush pending transfers for a specific datastation
+      description: |
+        Forces a packaging task for downloaded files for the given datastation,
+        even if the total size is below the minimal bucket size threshold.
+        Padding will be added to ensure the package meets the minimal size requirements.
+
+        This operation should only be used when the service is not currently receiving transfers.
+        Otherwise, multiple packaging tasks may be created for the same files.
+      parameters:
+        - name: datastation
+          in: path
+          required: true
+          description: The name of the datastation to flush transfers for
+          schema:
+            type: string
+      responses:
+        '202':
+          description: Accepted. A packaging task was created.
+        '204':
+          description: No Content. No pending transfers were found for the datastation; no action was taken.
+        '503':
+          description: Service Unavailable. The service is currently unavailable or does not have the necessary resources to process the request; try again later.
+
+  /erasures:
+    post:
+      operationId: addErasures
+      summary: Erase one or more files from the LOB store of a Data Station
+      description: >-
+        Starts an asynchronous erase job for each bucket that holds one or more of the given files. A job recalls the bucket from tape, packs the
+        files that are not erased into a new version of the bucket under the same name, replaces the old version with it, and removes the locations
+        of the erased files. A bucket that holds only erased files is deleted. The content of a file is shared by all Dataverse files with the same
+        SHA-1 in the Data Station: erasing it removes it for all of them. The checks are done in the order of the responses below; if one fails for any
+        of the files, nothing is changed and no job is created. Use /erasures/plan to see what a request would do. The endpoint is disabled by
+        default.
+      requestBody:
+        description: >-
+          The body is not marked as required here, so that the service can check it itself, after checking that the endpoint is enabled, and answer
+          with 400 rather than 422.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EraseRequest'
+      responses:
+        '202':
+          description: The erase jobs have been created, one per bucket.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EraseJob'
+        '400':
+          description: The request is not valid (no body, no files, no reason, or an unknown Data Station). The message says which.
+        '422':
+          description: >-
+            A required property of the body (datastation, sha1Sums or reason) is missing. This is checked before all other checks, also before
+            the check that erasing is enabled.
+        '403':
+          description: Erasing is disabled in the configuration of the service.
+        '404':
+          description: Some files are not in the LOB store of the Data Station and are not being transferred to it. The response body says which.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EraseNotFound'
+        '409':
+          description: >-
+            Some files cannot be erased now: a transfer for them is still in progress, they have already been erased, or their bucket has an
+            unfinished erase job. The response body says which.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EraseConflict'
+    get:
+      operationId: getErasures
+      summary: Returns the erase jobs, newest first
+      description: Also works when erasing is disabled. The jobs are returned without their items.
+      parameters:
+        - name: datastation
+          in: query
+          required: false
+          description: Only the jobs of this Data Station
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          description: Only the jobs with one of these statuses. Repeat the parameter for more than one status, e.g. `?status=RECALLING&status=FAILED`.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/EraseJobStatus'
+      responses:
+        '200':
+          description: The erase jobs, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EraseJob'
+
+  /erasures/plan:
+    post:
+      operationId: planErasures
+      summary: Shows what an erase request would do, without changing anything
+      description: >-
+        Does the same checks as POST /erasures, with the same responses, but instead of creating jobs it returns per bucket which files would be
+        erased and which would be kept, as far as known from the database. The actual contents of a bucket are only known when its index has been
+        read by the erase job. Also works when erasing is disabled.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EraseRequest'
+      responses:
+        '200':
+          description: The plan, one item per bucket
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ErasePlanItem'
+        '400':
+          description: The request is not valid (no body, no files, no reason, or an unknown Data Station). The message says which.
+        '422':
+          description: >-
+            A required property of the body (datastation, sha1Sums or reason) is missing. This is checked before all other checks, also before
+            the check that erasing is enabled.
+        '404':
+          description: Some files are not in the LOB store of the Data Station and are not being transferred to it. The response body says which.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EraseNotFound'
+        '409':
+          description: >-
+            Some files cannot be erased now: a transfer for them is still in progress, they have already been erased, or their bucket has an
+            unfinished erase job. The response body says which.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EraseConflict'
+
+  /erasures/{id}:
+    parameters:
+      - $ref: '#/components/parameters/EraseJobId'
+    get:
+      operationId: getErasure
+      summary: Returns the erase job with the given id, including its items
+      description: Also works when erasing is disabled.
+      responses:
+        '200':
+          description: The erase job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EraseJob'
+        '404':
+          description: No erase job with the given id
+
+  /erasures/{id}/retry:
+    parameters:
+      - $ref: '#/components/parameters/EraseJobId'
+    post:
+      operationId: retryErasure
+      summary: Restarts a failed erase job from the beginning
+      description: >-
+        A job only fails before the old version of its bucket or the locations have been changed, so it can safely be restarted after the cause of the
+        failure has been fixed.
+      responses:
+        '200':
+          description: The job has been set to PENDING
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EraseJob'
+        '403':
+          description: Erasing is disabled in the configuration of the service.
+        '404':
+          description: No erase job with the given id
+        '409':
+          description: The job has not failed
+
+components:
+  parameters:
+    EraseJobId:
+      name: id
+      in: path
+      required: true
+      description: The id of the erase job
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    AppInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+    TransferRequest:
+      type: object
+      properties:
+        dataverseFileId:
+          type: integer
+          format: int64
+          description: The Dataverse file ID to download (as a long)
+        sha1Sum:
+          type: string
+          description: The SHA-1 hash of the file, used for verifying the integrity of the file after download
+        datastation:
+          type: string
+          description: The name of the datastation where the file is located. This is used to determine which credentials to use for downloading the file.
+        force:
+          type: boolean
+          default: false
+          description: >-
+            Store the file even if it was erased from the LOB store before. Without it, such a request is refused with status 410, so that a retried
+            or replayed transfer does not bring back erased content.
+      required:
+        - dataverseFileId
+        - sha1Sum
+        - datastation
+
+    TransferResponseItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The unique identifier of the transfer if it was created.
+        dataverseFileId:
+          type: integer
+          format: int64
+          description: The Dataverse file ID for which this transfer was requested.
+        sha1Sum:
+          type: string
+          description: The SHA-1 hash of the file, used for verifying the integrity of the file after download
+        datastation:
+          type: string
+          description: The name of the datastation where the file is located. This is used to determine which credentials to use for downloading the file.
+        status:
+          type: integer
+          description: The HTTP status code for this specific item (e.g., 201, 303, 409, 410).
+        location:
+          type: string
+          description: The URI of the existing transfer or location (if status is 303).
+        message:
+          type: string
+          description: Error message if the specific transfer failed (e.g., if status is 409 or 410).
+
+    TransferStatusInfo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/TransferStatus'
+      required:
+        - id
+        - status
+
+    TransferStatus:
+      type: string
+      enum:
+        - PENDING
+        - INSPECTED
+        - DOWNLOADING
+        - DOWNLOADED
+        - PACKAGING
+        - PACKAGED
+        - UPLOADING
+        - UPLOADED
+        - VERIFYING
+        - DONE
+        - REJECTED
+        - FAILED
+
+    LocationResponse:
+      type: object
+      properties:
+        datastation:
+          type: string
+          description: The LOB Store's Data Station
+        bucket:
+          type: string
+          description: The bucket where the file is stored
+      required:
+        - datastation
+        - bucket
+
+    EraseRequest:
+      type: object
+      properties:
+        datastation:
+          type: string
+          description: The name of the Data Station whose LOB store holds the files
+        sha1Sums:
+          type: array
+          items:
+            type: string
+          description: The SHA-1 hashes of the files to erase
+        reason:
+          type: string
+          description: >-
+            Why the files are erased, e.g. the number of a ticket. It is kept with the erase job after the content is gone, so it must not contain
+            personal data.
+      required:
+        - datastation
+        - sha1Sums
+        - reason
+
+    EraseJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        datastation:
+          type: string
+        bucket:
+          type: string
+          description: The name of the bucket that is rewritten or deleted
+        status:
+          $ref: '#/components/schemas/EraseJobStatus'
+        outcome:
+          $ref: '#/components/schemas/EraseOutcome'
+        reason:
+          type: string
+        created:
+          type: string
+          format: date-time
+        finished:
+          type: string
+          format: date-time
+          description: When the job became DONE
+        message:
+          type: string
+          description: Why the job failed, or what it is waiting for
+        items:
+          type: array
+          description: The files erased by this job. Left out in lists of jobs.
+          items:
+            $ref: '#/components/schemas/EraseItem'
+      required:
+        - id
+        - datastation
+        - bucket
+        - status
+        - reason
+        - created
+
+    EraseJobStatus:
+      type: string
+      description: >-
+        The step the job is in. The steps from RECALLING to VERIFYING_DOWNLOAD are skipped for the files of a bucket that holds only erased files;
+        then only its index is recalled. FAILED can only occur up to and including VERIFYING.
+      enum:
+        - PENDING
+        - RECALLING
+        - DOWNLOADING
+        - VERIFYING_DOWNLOAD
+        - EXTRACTING
+        - PACKAGING
+        - UPLOADING
+        - VERIFYING
+        - SWAPPING
+        - SWITCHING
+        - DELETING_OLD
+        - DONE
+        - FAILED
+
+    EraseOutcome:
+      type: string
+      description: >-
+        REWRITTEN: the bucket was replaced by a version without the erased files, under the same name. DELETED: the bucket held only erased files and
+        was deleted. Not set until known.
+      enum:
+        - REWRITTEN
+        - DELETED
+
+    EraseItem:
+      type: object
+      properties:
+        sha1Sum:
+          type: string
+        datastation:
+          type: string
+        jobId:
+          type: string
+          format: uuid
+          description: The erase job that erases or erased the file
+        erased:
+          type: string
+          format: date-time
+          description: When the location of the file was removed. Not set while the job is unfinished.
+      required:
+        - sha1Sum
+        - datastation
+        - jobId
+
+    ErasePlanItem:
+      type: object
+      properties:
+        bucket:
+          type: string
+        erase:
+          type: array
+          items:
+            type: string
+          description: The SHA-1 hashes of the files that would be erased from the bucket
+        keep:
+          type: array
+          items:
+            type: string
+          description: >-
+            The SHA-1 hashes of the other files in the bucket according to the database; they would be packed again. The bucket may hold more files
+            than the database knows of.
+        outcome:
+          $ref: '#/components/schemas/EraseOutcome'
+      required:
+        - bucket
+        - erase
+        - keep
+        - outcome
+
+    EraseNotFound:
+      type: object
+      properties:
+        message:
+          type: string
+        sha1Sums:
+          type: array
+          items:
+            type: string
+          description: The SHA-1 hashes that are not in the LOB store of the Data Station
+      required:
+        - message
+        - sha1Sums
+
+    EraseConflict:
+      type: object
+      properties:
+        message:
+          type: string
+        transfersInProgress:
+          type: array
+          items:
+            type: string
+          description: The SHA-1 hashes for which a transfer is still in progress
+        alreadyErased:
+          type: array
+          items:
+            type: string
+          description: The SHA-1 hashes that have already been erased (and not stored again). A file that is being erased is reported through busyBuckets
+        busyBuckets:
+          type: array
+          items:
+            type: string
+          description: The buckets that have an unfinished erase job
+      required:
+        - message

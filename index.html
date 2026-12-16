@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Description - dd-lob-store</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Description";
+        var mkdocs_page_input_path = "index.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="." class="icon icon-home"> dd-lob-store
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption"><span class="caption-text">Manual</span></p>
+              <ul class="current">
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Description</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#purpose">Purpose</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#interfaces">Interfaces</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#command-api">Command API</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#admin-console">Admin console</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#consumed-interfaces">Consumed interfaces</a>
+        <ul>
+    <li class="toctree-l4"><a class="reference internal" href="#dataverse">Dataverse</a>
+    </li>
+    <li class="toctree-l4"><a class="reference internal" href="#dmftar">DMFTAR</a>
+    </li>
+    <li class="toctree-l4"><a class="reference internal" href="#rsync">rsync</a>
+    </li>
+    <li class="toctree-l4"><a class="reference internal" href="#ssh">ssh</a>
+    </li>
+        </ul>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#processing">Processing</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#disk-quotas">Disk quotas</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#request">Request</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#inspect">Inspect</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#download">Download</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#package">Package</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#upload">Upload</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#verify">Verify</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#erasing-files">Erasing files</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#request_1">Request</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#erase-job">Erase job</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#following-the-jobs">Following the jobs</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#after-erasing">After erasing</a>
+    </li>
+        </ul>
+    </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="installation/">Installation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="config/">Configuration</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="to-api/">API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="context/">Context</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Development</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="dev/">Overview</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href=".">dd-lob-store</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Manual</li>
+      <li class="breadcrumb-item active">Description</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/DANS-KNAW/dd-lob-store/edit/master/docs/index.md">Edit on DANS-KNAW/dd-lob-store</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="dd-lob-store">dd-lob-store<a class="headerlink" href="#dd-lob-store" title="Permanent link">&para;</a></h1>
+<p>Manages DANS Data Vault Large Object Stores</p>
+<h2 id="purpose">Purpose<a class="headerlink" href="#purpose" title="Permanent link">&para;</a></h2>
+<p>Transfers large files from Dataverse instances to a Data Vault Large Object Store.</p>
+<h2 id="interfaces">Interfaces<a class="headerlink" href="#interfaces" title="Permanent link">&para;</a></h2>
+<p>This service has the following interfaces:</p>
+<p><img alt="" src="img/overview.png" width="70%" /></p>
+<h4 id="command-api">Command API<a class="headerlink" href="#command-api" title="Permanent link">&para;</a></h4>
+<ul>
+<li><em>Protocol type</em>: HTTP</li>
+<li><em>Internal or external</em>: <strong>internal</strong></li>
+<li><em>Purpose</em>: to manage the service including starting transfers and erasing files</li>
+</ul>
+<h4 id="admin-console">Admin console<a class="headerlink" href="#admin-console" title="Permanent link">&para;</a></h4>
+<ul>
+<li><em>Protocol type</em>: HTTP</li>
+<li><em>Internal or external</em>: <strong>internal</strong></li>
+<li><em>Purpose</em>: application monitoring and management</li>
+</ul>
+<h3 id="consumed-interfaces">Consumed interfaces<a class="headerlink" href="#consumed-interfaces" title="Permanent link">&para;</a></h3>
+<h4 id="dataverse">Dataverse<a class="headerlink" href="#dataverse" title="Permanent link">&para;</a></h4>
+<ul>
+<li><em>Protocol type</em>: HTTP</li>
+<li><em>Internal or external</em>: <strong>internal</strong></li>
+<li><em>Purpose</em>: to get metadata about files to be transferred and to get the file content.</li>
+</ul>
+<h4 id="dmftar">DMFTAR<a class="headerlink" href="#dmftar" title="Permanent link">&para;</a></h4>
+<ul>
+<li><em>Protocol type</em>: Local command invocation</li>
+<li><em>Internal or external</em>: <strong>internal</strong></li>
+<li><em>Purpose</em>: to create DMFTAR archives for buckets, and to verify and unpack a bucket that is downloaded to erase files from it.</li>
+</ul>
+<h4 id="rsync">rsync<a class="headerlink" href="#rsync" title="Permanent link">&para;</a></h4>
+<ul>
+<li><em>Protocol type</em>: Local command invocation</li>
+<li><em>Internal or external</em>: <strong>external</strong></li>
+<li><em>Purpose</em>: to transfer files from the local upload directory to <a href="https://dans-knaw.github.io/dans-datastation-architecture/data-archive/" target="_blank">SURF Data Archive</a>, and to download a bucket from it to
+  erase files from it.</li>
+</ul>
+<h4 id="ssh">ssh<a class="headerlink" href="#ssh" title="Permanent link">&para;</a></h4>
+<ul>
+<li><em>Protocol type</em>: Local command invocation</li>
+<li><em>Internal or external</em>: <strong>external</strong></li>
+<li><em>Purpose</em>: to call <code>dmftar</code> on the SURF Data Archive side for verification of the uploaded archive; when erasing files, also to recall a
+  bucket from tape, to list it, and to swap and delete versions of it.</li>
+</ul>
+<h2 id="processing">Processing<a class="headerlink" href="#processing" title="Permanent link">&para;</a></h2>
+<h3 id="disk-quotas">Disk quotas<a class="headerlink" href="#disk-quotas" title="Permanent link">&para;</a></h3>
+<p>Before explaining the processing pipeline, note that the service manages limited disk space using quotas for the download and upload folders. A disk quota
+manager ensures that tasks claim enough space before starting. Tasks use a polling mechanism to check for new work. If a task needs disk space and not enough is
+available, it is not scheduled and will retry in the next polling cycle. This applies only to the <a href="#download">Download</a> and <a href="#package">Package</a> tasks.</p>
+<h3 id="request">Request<a class="headerlink" href="#request" title="Permanent link">&para;</a></h3>
+<p>The service receives requests for transfer via the API. It checks whether the SHA-1 checksum is already present in the targeted LOB-store. If so, the client
+is redirected to the location of the file in the LOB store. It also checks whether a transfer request for the same SHA-1 is already present with a status other
+than <code>FAILED</code>, <code>REJECTED</code>  or <code>DONE</code>. If so, the transfer request is not created and a 409 Conflict status is returned to the caller.</p>
+<p>Otherwise, the transfer request is created as <code>PENDING</code> in the database.</p>
+<h3 id="inspect">Inspect<a class="headerlink" href="#inspect" title="Permanent link">&para;</a></h3>
+<p>The Inspect step retrieves the file metadata from the Dataverse instance, including the size and the SHA1-checksum. The size is stored in the transfer request
+record. If the SHA-1 checksum from Dataverse does not match the one from the request, the transfer request is set to <code>REJECTED</code>. If the checksum is OK, the
+transfer request is set to <code>INSPECTED</code>.</p>
+<h3 id="download">Download<a class="headerlink" href="#download" title="Permanent link">&para;</a></h3>
+<p>The Download step is responsible for downloading a file. Before the task is scheduled, two disk quotas are claimed in the download folder:</p>
+<ol>
+<li>One for the size of the file (base)</li>
+<li>One for the size of the file plus a margin (extra).</li>
+</ol>
+<p>The task downloads chunks of a configurable size (1G by default) and concatenates them at the end. The second claim is necessary for the concatenation step. The
+task then computes the SHA-1 and verifies it. If it does not match the transfer request is set to <code>REJECTED</code>. If the checksum is OK, the transfer request status
+is set to <code>DOWNLOADED</code>. The second of the aforementioned claims is then released.</p>
+<h3 id="package">Package<a class="headerlink" href="#package" title="Permanent link">&para;</a></h3>
+<p>The Package step is responsible for packaging one or more files into an archive file using DMFTAR. It looks for <code>DOWNLOADED</code> files from older to newer adding
+files until the total size exceeds the minimal package threshold. It then claims two quotas in the upload folder:</p>
+<ol>
+<li>One for the combined sizes of the selected files (base);</li>
+<li>One for the combined sizes of the selected files plus a margin (extra).</li>
+</ol>
+<p>It then creates a bucket folder in the upload folder and moves the files into it. For each file the base claims on the download folder are now released.</p>
+<p>The task now runs the configured packaging command. If that succeeds, the source files are deleted and the extra claim on the upload folder is released. The
+status for the transfer requests is now set to <code>PACKAGED</code>.</p>
+<div class="admonition info">
+<p class="admonition-title">Technical note</p>
+<p>The status in the individual transfer request records stays on <code>DOWNLOADED</code>, but the API will return the status of the containing bucket for all its transfer
+requests from this point on.</p>
+</div>
+<h3 id="upload">Upload<a class="headerlink" href="#upload" title="Permanent link">&para;</a></h3>
+<p>The Upload step uploads the archive file to the SURF Data Archive using <code>rsync</code>. The command is retried if an interruption occurs, so providing the <code>--partial</code>
+option to <code>rsync</code> implements upload-resuming. On success, the status is changed to <code>UPLOADED</code>.</p>
+<h3 id="verify">Verify<a class="headerlink" href="#verify" title="Permanent link">&para;</a></h3>
+<p>Finally, on finishing the transfer, the archive package is verified by running <code>dmftar --verify</code> on the SURF Data Archive side via <code>ssh</code>. If the verification
+succeeds, the local copy is deleted and the transfer request is set to <code>DONE</code>. If it finds a checksum mismatch, the status is set to <code>FAILED</code>. If it fails
+because of some other error, the status is left unchanged so that the task can be retried.</p>
+<h2 id="erasing-files">Erasing files<a class="headerlink" href="#erasing-files" title="Permanent link">&para;</a></h2>
+<p>Files can be erased from a LOB store, for instance when their content must be removed for legal reasons. Erasing is disabled by default; it is
+enabled with the setting <code>erase.enabled</code>, which also requires a disk space entry <code>erase</code> (see the <a href="config/">configuration</a>). The requests are
+made with <code>POST /erasures</code> of the API, normally with the <code>erase</code> command of the CLI, which first shows what will happen and asks for
+confirmation.</p>
+<div class="admonition warning">
+<p class="admonition-title">Erasing cannot be undone</p>
+<p>The LOB store keeps each content only once per Data Station: a file is identified by its SHA-1 checksum. Erasing a file therefore erases the
+content of every file in the Data Station with the same checksum, also in other datasets. The service does not check this; check it in the
+database of the Data Station before erasing (see below).</p>
+</div>
+<p>The files of a Data Station with a given checksum can be found in its database with:</p>
+<pre><code class="language-sql">SELECT ds.protocol || ':' || ds.authority || '/' || ds.identifier AS dataset,
+       COALESCE(dv.versionnumber || '.' || dv.minorversionnumber, 'DRAFT') AS version,
+       f.id AS file_id, fm.label
+FROM datafile f
+JOIN filemetadata fm ON fm.datafile_id = f.id
+JOIN datasetversion dv ON dv.id = fm.datasetversion_id
+JOIN dvobject ds ON ds.id = dv.dataset_id
+WHERE f.checksumtype = 'SHA1' AND f.checksumvalue = '&lt;sha1&gt;'
+ORDER BY dataset, dv.versionnumber, dv.minorversionnumber;
+</code></pre>
+<h3 id="request_1">Request<a class="headerlink" href="#request_1" title="Permanent link">&para;</a></h3>
+<p>A request names the Data Station, the SHA-1 checksums of the files to erase and a reason (stored with the request; it must not contain
+personal data). It is carried out completely or not at all. It is refused if a file is not in the LOB store, has a transfer in progress, is
+already erased, or is in a bucket that has an unfinished erase job (also if the file itself is being erased). Otherwise the service creates one
+erase job per bucket, with status <code>PENDING</code>. <code>POST /erasures/plan</code> does the same checks without creating jobs, and shows per bucket which files
+are erased, which are kept, and whether the bucket is rewritten or deleted.</p>
+<h3 id="erase-job">Erase job<a class="headerlink" href="#erase-job" title="Permanent link">&para;</a></h3>
+<p>An erase job repacks its bucket without the erased files under the same name, or deletes the bucket if it holds no other files. It goes through
+these steps, each of which can be repeated, so that the job is resumed in its current step after an error or a restart of the service:</p>
+<ol>
+<li><code>RECALLING</code>: the bucket is recalled from tape and listed. If the database says that the bucket holds only files to erase, only its index files
+   are recalled; the listing then shows whether that is true. If so, the job continues with <code>SWITCHING</code> and the bucket is deleted at the end.
+   Otherwise the whole bucket is recalled. The job checks that the bucket holds the files to erase and all the other files the database expects in
+   it.</li>
+<li><code>DOWNLOADING</code>: after claiming disk space (about twice the size of the bucket), the bucket is downloaded with <code>rsync</code>.</li>
+<li><code>VERIFYING_DOWNLOAD</code>: the downloaded copy is verified with <code>dmftar --verify</code>, because the old version of the bucket is deleted at the end. If it
+   is invalid, it is downloaded once more; if that copy is invalid too, the bucket is verified on the SURF Data Archive, to tell a damaged bucket
+   from a transfer problem, and the job fails.</li>
+<li><code>EXTRACTING</code>: only the files to keep are extracted. The SHA-1 checksum of each of them is computed and compared with its name: the checksums of
+   dmftar only cover its volumes, and a file damaged during extraction would otherwise be stored in the new version with valid checksums.</li>
+<li><code>PACKAGING</code>: the files are packed into a new version of the bucket with the same name, with a padding file if needed to reach the minimal
+   bucket size.</li>
+<li><code>UPLOADING</code>: the new version is uploaded to the directory <code>&lt;bucket&gt;.partial</code> next to the bucket.</li>
+<li><code>VERIFYING</code>: the new version is verified with <code>dmftar --verify</code> on the SURF Data Archive, and its listing is compared with the files to keep.</li>
+<li><code>SWAPPING</code>: the old version is moved to the directory <code>&lt;bucket&gt;.old</code> and the new version from <code>&lt;bucket&gt;.partial</code> into its place. For a moment,
+   between the two moves, the bucket is not there.</li>
+<li><code>SWITCHING</code>: the locations of the erased files are deleted and the files are marked as erased, in one transaction. The locations of the kept
+   files do not change.</li>
+<li><code>DELETING_OLD</code>: the old version is deleted (or the bucket itself, if it held only erased files), and so are the local copies; the job is
+    <code>DONE</code>.</li>
+</ol>
+<p>While a job waits for a recall or for disk space, or after an error that may be temporary (for instance a failed connection), it stays in its
+step with a message, and is resumed later. A recall that has not completed within <code>erase.recall.maxRecallWait</code> (3 days by default) makes the job
+fail; a retry requests the recall again. If something is found that is not resolved by trying again (a damaged bucket, a checksum that does not
+match, a bucket that does not hold the expected files), the job is set to <code>FAILED</code>. This can only happen up to and including <code>VERIFYING</code>, so
+before anything has changed. A failed job keeps its bucket: no other erase job can be started for the bucket until the failed job is retried with
+<code>POST /erasures/{id}/retry</code>, after the cause has been fixed, and is done.</p>
+<h3 id="following-the-jobs">Following the jobs<a class="headerlink" href="#following-the-jobs" title="Permanent link">&para;</a></h3>
+<p><code>GET /erasures</code> lists the jobs, optionally only those of a Data Station or with one or more statuses, and <code>GET /erasures/{id}</code> shows a job with
+its files and its message, for instance the time at which it last checked a recall (<a href="https://dans-knaw.github.io/dd-lob-store-cli/" target="_blank">dd-lob-store-cli</a> offers these as
+<code>list-erasures</code> and <code>get-erasure</code>). Each time a job carries out a step, the service logs a line <code>Erase job &lt;id&gt;: &lt;step&gt; (bucket &lt;bucket&gt;)</code>, and at
+the end <code>Erase job &lt;id&gt;: done; bucket &lt;bucket&gt; was rewritten</code> (or <code>deleted</code>).</p>
+<p>To check that the jobs are picked up again after a restart of the service:</p>
+<ol>
+<li>Before the restart, note the unfinished jobs: all jobs with a status other than <code>DONE</code> or <code>FAILED</code>.</li>
+<li>After the restart, each of them logs <code>Erase job &lt;id&gt;: &lt;step&gt; (bucket &lt;bucket&gt;)</code> again, in the step it was in, within <code>erase.pollingInterval</code>
+   (10 seconds by default), or later if it was waiting (for a recall, see <code>erase.recall.checkInterval</code>; for disk space; or after an error, see
+   <code>erase.retryDelay</code>). A job that is waiting for a recall does not request it again, but goes on checking whether the recall has completed.</li>
+<li>A step that was interrupted by the restart (for instance <code>EXTRACTING</code>) may first log <code>error in step &lt;step&gt;; retrying after &lt;delay&gt;</code>. That is
+   expected: the step is repeated from the start.</li>
+</ol>
+<p>If no job logs anything, check that <code>erase.enabled</code> is <code>true</code> (otherwise the jobs are not run at all) and whether the log reports a moratorium
+(<code>Service-wide moratorium set until ...</code>), during which all jobs wait. A job that has failed after the restart shows the cause in its message; it
+can be retried with <code>POST /erasures/{id}/retry</code> after the cause has been fixed.</p>
+<h3 id="after-erasing">After erasing<a class="headerlink" href="#after-erasing" title="Permanent link">&para;</a></h3>
+<p>A transfer request for an erased file is refused with item status <code>410 Gone</code>, unless the request sets <code>force</code>, and <code>GET /locations</code> returns
+<code>410 Gone</code> with the date of the erasure. The erase jobs and their files remain as a record of what was erased, when and why.</p>
+<p>Notes:</p>
+<ul>
+<li>The bags in the Data Vault refer to the files in the LOB store in their <code>fetch.txt</code>. The service does not change them. Handle the bags in the
+  Data Vault first and erase the files from the LOB store after that, so that no bag refers to content that no longer exists without being
+  marked as such.</li>
+<li>Only the bucket of the location of a file is rewritten. In rare cases the same content was stored in another bucket as well, without a location;
+  it is not erased there.</li>
+<li>Deleting files on the SURF Data Archive frees their space on tape, but does not necessarily overwrite the data on the tapes (and on their second
+  copies) right away. Ask SURF what that means for erasure, if the reason for erasing requires it.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="installation/" class="btn btn-neutral float-right" title="Installation">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/DANS-KNAW/dd-lob-store" class="fa fa-code-fork" style="color: #fcfcfc"> DANS-KNAW/dd-lob-store</a>
+        </span>
+    
+    
+    
+      <span><a href="installation/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
