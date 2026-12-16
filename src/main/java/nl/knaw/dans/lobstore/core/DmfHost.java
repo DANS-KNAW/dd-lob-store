@@ -19,6 +19,9 @@ import lombok.extern.slf4j.Slf4j;
 import nl.knaw.dans.lobstore.config.EraseConfig;
 import nl.knaw.dans.lobstore.config.LobStoreConfig;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -33,6 +36,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class DmfHost {
     private static final List<String> SSH_OPTIONS = List.of("-o", "BatchMode=yes", "-o", "ConnectTimeout=10");
+    private static final String SWAP_SCRIPT = loadScript("swap.sh");
+    private static final String DELETE_SCRIPT = loadScript("delete.sh");
 
     private final EraseConfig config;
     private final LobStoreConfig lobStore;
@@ -130,33 +135,17 @@ public class DmfHost {
      * place. Can be resumed after each of the two moves: the state of the directories shows what is left to do.
      */
     public void swap(String bucket) {
-        var script = """
-            cd '%s' || exit 1
-            b='%s'
-            if [ -d "$b.partial/$b.dmftar" ]; then
-              if [ -e "$b.dmftar" ]; then
-                if [ -e "$b.old/$b.dmftar" ]; then echo "$b.old/$b.dmftar already exists" >&2; exit 1; fi
-                mkdir -p "$b.old" && mv "$b.dmftar" "$b.old/" || exit 1
-              fi
-              mv "$b.partial/$b.dmftar" "$b.dmftar" || exit 1
-            fi
-            test -d "$b.dmftar"
-            """.formatted(lobStore.getPath(), bucket);
-        runRemote(script, "Swapping the old and the new version of bucket " + bucket);
+        runRemoteScript(SWAP_SCRIPT, List.of(lobStore.getPath().toString(), bucket), "Swapping the old and the new version of bucket " + bucket);
     }
 
     /**
-     * Deletes files or directories (relative to the path of the LOB store) on the DMF host, if they exist, making them writable first.
+     * Deletes files or directories (names directly in the directory of the LOB store) on the DMF host, if they exist, making them writable first.
      */
     public void delete(List<String> names) {
-        var quoted = names.stream().map(name -> "'" + name + "'").collect(Collectors.joining(" "));
-        var script = """
-            cd '%s' || exit 1
-            for d in %s; do
-              if [ -e "$d" ]; then chmod -R u+w "$d" && rm -rf "$d" || exit 1; fi
-            done
-            """.formatted(lobStore.getPath(), quoted);
-        runRemote(script, "Deleting " + names + " on the DMF host");
+        var args = new ArrayList<String>();
+        args.add(lobStore.getPath().toString());
+        args.addAll(names);
+        runRemoteScript(DELETE_SCRIPT, args, "Deleting " + names + " on the DMF host");
     }
 
     private String substitute(String template, String bucket, Map<String, String> extra) {
@@ -175,13 +164,52 @@ public class DmfHost {
         return result;
     }
 
+    /**
+     * Runs a script from the resources on the DMF host. The script is sent on the standard input of <code>sh -s</code>, and the arguments are passed
+     * as its positional parameters, so that they are never part of the script itself.
+     */
+    private void runRemoteScript(String script, List<String> args, String description) {
+        var remoteCommand = "sh -s --" + args.stream().map(arg -> " " + shellQuote(arg)).collect(Collectors.joining());
+        var result = checkMoratorium(commandRunner.run(sshCommand(remoteCommand), null, script));
+        if (!result.succeeded()) {
+            throw failure(description, result);
+        }
+    }
+
     private CommandRunner.Result ssh(String script) {
+        return checkMoratorium(commandRunner.run(sshCommand(script), null));
+    }
+
+    private List<String> sshCommand(String remoteCommand) {
         var command = new ArrayList<String>();
         command.add(config.getSshExecutable().toString());
         command.addAll(SSH_OPTIONS);
         command.add(lobStore.getUser() + "@" + lobStore.getHost());
-        command.add(script);
-        return checkMoratorium(commandRunner.run(command, null));
+        command.add(remoteCommand);
+        return command;
+    }
+
+    /**
+     * Quotes a value for the shell on the DMF host. Needed because ssh passes the remote command as one string, which that shell parses again.
+     */
+    static String shellQuote(String value) {
+        return "'" + value.replace("'", "'\\''") + "'";
+    }
+
+    /**
+     * Loads a script from the resources as it is. The comments are deliberately not stripped: they cost only a few hundred bytes over ssh, the line
+     * numbers in error messages of the shell then match the file, and what runs on the DMF host is exactly what is in the repository.
+     */
+    private static String loadScript(String name) {
+        try (var in = DmfHost.class.getResourceAsStream("dmf/" + name)) {
+            if (in == null) {
+                throw new IllegalStateException("Script not found in the resources: dmf/" + name);
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        catch (IOException e) {
+            throw new UncheckedIOException("Could not read script dmf/" + name, e);
+        }
     }
 
     private void rsync(String source, String target, String description) {

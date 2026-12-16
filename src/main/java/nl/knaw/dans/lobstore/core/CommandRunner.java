@@ -20,6 +20,7 @@ import org.apache.commons.exec.CommandLine;
 import org.apache.commons.exec.DefaultExecutor;
 import org.apache.commons.exec.PumpStreamHandler;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -56,6 +57,18 @@ public class CommandRunner {
      * @return the exit code and the combined standard output and standard error of the command
      */
     public Result run(List<String> command, Path workingDirectory) {
+        return run(command, workingDirectory, null);
+    }
+
+    /**
+     * Runs the command with the given text on its standard input and waits for it to end.
+     *
+     * @param command          the executable followed by its arguments
+     * @param workingDirectory the working directory, or null for the working directory of the service
+     * @param input            the text for the standard input of the command, or null for none
+     * @return the exit code and the combined standard output and standard error of the command
+     */
+    public Result run(List<String> command, Path workingDirectory, String input) {
         var commandLine = new CommandLine(command.get(0));
         command.stream().skip(1).forEach(arg -> commandLine.addArgument(arg, false));
         log.debug("Executing command: {}", commandLine);
@@ -65,7 +78,9 @@ public class CommandRunner {
             builder.setWorkingDirectory(workingDirectory.toFile());
         }
         var executor = builder.get();
-        executor.setStreamHandler(new PumpStreamHandler(output));
+        executor.setStreamHandler(input == null ?
+            new PumpStreamHandler(output) :
+            new PumpStreamHandler(output, output, new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8))));
         executor.setExitValues(null);
         try {
             var exitCode = executor.execute(commandLine);
