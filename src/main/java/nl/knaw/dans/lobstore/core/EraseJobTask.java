@@ -233,6 +233,7 @@ public class EraseJobTask implements Runnable {
      * Verifies the downloaded copy. If it is invalid, it is downloaded once more; if that copy is invalid too, the bucket is verified on the DMF host
      * to tell a damaged bucket from a transfer problem.
      */
+    @SuppressWarnings("SameReturnValue")
     private boolean verifyDownload(JobState job, DmfHost host) throws IOException {
         if (localDmfTar.verify(downloadedArchive(job))) {
             store.setStatus(jobId, EraseJobStatus.EXTRACTING);

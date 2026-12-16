@@ -43,7 +43,7 @@ public class EraseJobTaskSource implements TaskSource<UUID> {
         }
         var now = OffsetDateTime.now();
         for (var job : eraseJobDao.findRunnable()) {
-            if (job.getNotBefore() != null && job.getNotBefore().isAfter(now)) {
+            if (job.getNotBefore() != null && now.isBefore(job.getNotBefore())) {
                 continue;
             }
             if (activeTaskRegistry.add(job.getId())) {

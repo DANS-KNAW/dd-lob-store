@@ -50,10 +50,10 @@ public class EraseJobStore {
     public JobState get(UUID id) {
         return inTransaction(() -> {
             var job = find(id);
-            var erase = job.getItems().stream().map(EraseItem::getSha1Sum).collect(Collectors.toCollection(TreeSet::new));
+            var eraseItems = job.getItems().stream().map(EraseItem::getSha1Sum).collect(Collectors.toCollection(TreeSet::new));
             return new JobState(job.getId(), job.getDatastation(), job.getBucket(), job.getStatus(), job.getOutcome(),
                 Boolean.TRUE.equals(job.getIndexOnly()),
-                job.getRecallRequested(), job.getDownloadAttempts() == null ? 0 : job.getDownloadAttempts(), erase);
+                job.getRecallRequested(), job.getDownloadAttempts() == null ? 0 : job.getDownloadAttempts(), eraseItems);
         });
     }
 
