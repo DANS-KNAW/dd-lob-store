@@ -132,15 +132,25 @@ class ErasePlannerTest {
     }
 
     @Test
-    void plan_should_report_erased_files_and_files_being_erased() {
+    void plan_should_report_erased_files_as_already_erased_not_as_not_found() {
         eraseJob("bucket1", EraseJobStatus.DONE, "a");
+
+        var plan = plan("a");
+
+        assertThat(plan.alreadyErased()).containsExactly("a");
+        assertThat(plan.notFound()).isEmpty();
+        assertThat(plan.hasConflicts()).isTrue();
+    }
+
+    @Test
+    void plan_should_report_a_file_being_erased_through_its_busy_bucket() {
         location(DS, "b", "bucket2");
         eraseJob("bucket2", EraseJobStatus.UPLOADING, "b");
 
-        var plan = plan("a", "b");
+        var plan = plan("b");
 
-        assertThat(plan.alreadyErased()).containsExactly("a", "b");
-        assertThat(plan.notFound()).isEmpty();
+        assertThat(plan.busyBuckets()).containsExactly("bucket2");
+        assertThat(plan.alreadyErased()).isEmpty();
     }
 
     @Test

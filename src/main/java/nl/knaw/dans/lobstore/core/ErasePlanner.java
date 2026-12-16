@@ -58,7 +58,7 @@ public class ErasePlanner {
      * @param buckets             the plan per bucket, ordered by bucket name
      * @param notFound            files that are not in the LOB store and not being transferred to it
      * @param transfersInProgress files for which a transfer is in progress
-     * @param alreadyErased       files that have been erased (and not stored again) or are being erased
+     * @param alreadyErased       files that have been erased and not stored again
      * @param busyBuckets         buckets that have an unfinished erase job
      */
     public record Plan(List<BucketPlan> buckets, List<String> notFound, List<String> transfersInProgress, List<String> alreadyErased,
@@ -86,16 +86,12 @@ public class ErasePlanner {
             if (isTransferInProgress(datastation, sha1Sum)) {
                 transfersInProgress.add(sha1Sum);
             }
-            var items = eraseJobDao.findItems(datastation, sha1Sum);
             var location = locationDao.findByDatastationAndSha1Sum(datastation, sha1Sum);
             if (location.isPresent()) {
-                // A file with a location can have been erased before and stored again (with force); then only an unfinished erasure is a conflict.
-                if (items.stream().anyMatch(item -> item.getErased() == null)) {
-                    alreadyErased.add(sha1Sum);
-                }
+                // A file in an unfinished erase job is reported through busyBuckets: its location still points to the bucket of that job.
                 eraseByBucket.computeIfAbsent(location.get().getBucketName(), b -> new TreeSet<>()).add(sha1Sum);
             }
-            else if (!items.isEmpty()) {
+            else if (!eraseJobDao.findItems(datastation, sha1Sum).isEmpty()) {
                 alreadyErased.add(sha1Sum);
             }
             else if (!transfersInProgress.contains(sha1Sum)) {

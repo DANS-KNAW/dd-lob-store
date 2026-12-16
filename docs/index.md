@@ -151,9 +151,9 @@ ORDER BY dataset, dv.versionnumber, dv.minorversionnumber;
 
 A request names the Data Station, the SHA-1 checksums of the files to erase and a reason (stored with the request; it must not contain
 personal data). It is carried out completely or not at all. It is refused if a file is not in the LOB store, has a transfer in progress, is
-already erased or being erased, or is in a bucket that has an unfinished erase job. Otherwise the service creates one erase job per bucket, with
-status `PENDING`. `POST /erasures/plan` does the same checks without creating jobs, and shows per bucket which files are erased, which are kept,
-and whether the bucket is rewritten or deleted.
+already erased, or is in a bucket that has an unfinished erase job (also if the file itself is being erased). Otherwise the service creates one
+erase job per bucket, with status `PENDING`. `POST /erasures/plan` does the same checks without creating jobs, and shows per bucket which files
+are erased, which are kept, and whether the bucket is rewritten or deleted.
 
 ### Erase job
 
