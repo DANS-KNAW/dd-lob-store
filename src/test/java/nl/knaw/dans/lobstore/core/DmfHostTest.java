@@ -18,9 +18,11 @@ package nl.knaw.dans.lobstore.core;
 import nl.knaw.dans.lobstore.config.EraseConfig;
 import nl.knaw.dans.lobstore.config.LobStoreConfig;
 import org.apache.commons.io.FileUtils;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -36,6 +38,21 @@ class DmfHostTest {
     private static final String BUCKET = "11111111-1111-1111-1111-111111111111";
 
     private DmfHost host;
+
+    /**
+     * The test data is left for debugging, but a test makes a directory read-only; make it writable again, so that the next run and
+     * <code>mvn clean</code> can delete it.
+     */
+    @AfterEach
+    void makeTestDataWritable() throws IOException {
+        if (Files.exists(TEST_DIR)) {
+            try (var paths = Files.walk(TEST_DIR)) {
+                for (var path : paths.filter(Files::isDirectory).toList()) {
+                    Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rwxr-xr-x"));
+                }
+            }
+        }
+    }
 
     @BeforeEach
     void setUp() throws Exception {

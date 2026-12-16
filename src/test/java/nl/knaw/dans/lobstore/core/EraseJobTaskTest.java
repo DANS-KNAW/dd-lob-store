@@ -27,6 +27,7 @@ import nl.knaw.dans.lobstore.db.EraseJobDao;
 import nl.knaw.dans.lobstore.db.LocationDao;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.FileUtils;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -74,6 +75,17 @@ class EraseJobTaskTest {
     private EraseJobStore store;
     private QuotaManager quotaManager;
     private MoratoriumManager moratoriumManager;
+
+    /**
+     * The test data is left for debugging, but dmftar makes its archives read-only; make them writable again, so that <code>mvn clean</code> can
+     * delete them.
+     */
+    @AfterEach
+    void makeTestDataWritable() throws IOException {
+        if (Files.exists(TEST_DIR)) {
+            makeWritable(TEST_DIR);
+        }
+    }
 
     @BeforeEach
     void setUp() throws Exception {
