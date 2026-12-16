@@ -42,7 +42,7 @@
 
     <properties>
         <main-class>nl.knaw.dans.lobstore.DdLobStoreApplication</main-class>
-        <dd-lob-store-api.version>1.4.0-SNAPSHOT</dd-lob-store-api.version>
+        <dd-lob-store-api.version>1.4.0</dd-lob-store-api.version>
     </properties>
 
     <dependencies>
